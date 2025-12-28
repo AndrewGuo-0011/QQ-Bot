@@ -1,0 +1,90 @@
+# go-cqhttp 配置文件
+# 请根据实际情况修改相关配置
+
+account:
+  # 选择登录协议：1-安卓手机、2-安卓平板、3-安卓手表等
+  # 建议优先尝试：2（安卓平板）
+  protocol: 2
+  
+  # QQ 号，登录时会提示你扫码或输入密码
+  # 首次登录后会生成 device.json 和 session.token
+  uin: 0  # 留 0，启动时会提示输入
+
+heartbeat:
+  # 心跳间隔（秒）
+  interval: 5
+
+message:
+  # 上报消息格式：string（纯文本）/ array（CQ码数组）
+  post-format: string
+  
+  # 是否忽略无效的 CQ 码
+  ignore-invalid-cqcode: false
+  
+  # 是否强制分片发送消息
+  force-fragment: false
+  
+  # 是否上报 URL
+  report-self-message: false
+
+output:
+  # 日志等级：trace, debug, info, warn, error
+  log-level: info
+  
+  # 是否启用 DEBUG 模式
+  debug: false
+
+# 默认中间件（留空即可）
+default-middlewares: &default
+  # 访问密钥（如果需要可以设置）
+  access-token: ''
+  
+  # 事件过滤器
+  filter: ''
+  
+  # API 超时时间（毫秒）
+  timeout: 0
+
+# HTTP 通信设置
+servers:
+  # HTTP API 服务（用于你的 Python 服务调用 go-cqhttp 发送消息）
+  - http:
+      # 监听地址和端口
+      address: 0.0.0.0:5700
+      
+      # 超时时间（秒）
+      timeout: 5
+      
+      middlewares:
+        <<: *default
+      
+      # 是否接受 POST 请求
+      post:
+        # 空数组表示不主动上报，只接收 API 调用
+        # 如果需要主动上报到多个地址，可以在这里配置
+        - url: ''
+          secret: ''
+
+  # HTTP 反向代理（用于 go-cqhttp 主动推送消息到你的 Python 服务）
+  - http:
+      # 你的 Python 服务接收消息的地址
+      # 如果 Python 服务和 go-cqhttp 在同一台服务器，使用 127.0.0.1
+      post:
+        - url: 'http://127.0.0.1:8000/qq/event'
+          secret: ''
+      
+      middlewares:
+        <<: *default
+
+# 数据库配置（可选，用于消息记录）
+database:
+  # 数据库类型：leveldb、sqlite3
+  # 使用 leveldb 无需额外配置
+  leveldb:
+    enable: true
+
+# 连接服务列表（留空使用默认）
+# servers:
+#   - ws-reverse:
+#       universal: ws://your-websocket-server:8080/ws
+#       reconnect-interval: 3000
